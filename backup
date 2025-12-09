@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dashboard — Controle Financeiro</title>
+
+  <script src="https://code.highcharts.com/highcharts.js"></script>
+  <script src="https://code.highcharts.com/highcharts-more.js"></script>
+  <script src="https://code.highcharts.com/modules/exporting.js"></script>
+  <script src="https://code.highcharts.com/modules/accessibility.js"></script>
+
+  <style>
+  :root{
+    --bg:#0f1113;
+    --card:#0b0c0d;
+    --panel:#1a1d21;
+    --muted:#9aa1a6;
+    --white:#fff;
+    --accent:#00db9a;
+    --danger:#ff6b6b;
+    --warning:#ff9f43;
+  }
+  *{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--bg);color:var(--white);font-family:Inter,system-ui,Arial,sans-serif}
+  a{color:inherit;text-decoration:none}button{font-family:inherit;}
+
+  /* CONTAINER */
+  .container{width:100%;max-width:1200px;margin:10px auto;padding:12px;}
+
+  /* HEADER */
+  header{display:flex;flex-direction:column;gap:18px;margin-bottom:12px;justify-content: space-between;}
+  .header-top{display:flex;align-items:center;gap:12px;justify-content:space-between;}
+  .brand{display:flex;gap:10px;align-items:center}
+  .logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#12b886,#06d6a0);display:flex;align-items:center;justify-content:center;font-weight:700;color:#041117}
+  .title-block h1{font-size:16px;margin:0;line-height:1}
+  .title-block .muted{font-size:12px;color:var(--muted)}
+
+  /* NAV */
+  .nav-buttons{display:flex;gap:8px;flex-wrap:wrap;}
+  .btn{min-width: 90px; background-color: #0f1113; border:1px solid #06d6a0;color:var(--white);padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px; font-weight: bold;}
+  .btn.primary{background:linear-gradient(90deg,#06d6a0,#12b886);color:#041117;font-weight:600;border:none;}
+  .small-muted{color:var(--muted);font-size:13px}
+
+  /* CARDS GRID */
+  .cards-grid{display:grid;grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));gap:12px;margin-bottom:12px;}
+  .card{background:var(--card);border-radius:12px;padding:12px;box-shadow:0 10px 28px rgba(0,0,0,.5);min-height:88px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;border:1px solid rgba(255,255,255,0.05);}
+  .card .title{font-size:13px;color:var(--muted);margin:0}
+  .card .value{font-size:18px;font-weight:700;margin-top:6px;word-break:break-word}
+  .card .small{font-size:12px;color:var(--muted);margin-top:6px}
+  .card .edit {position:absolute;right:10px;top:10px;background:transparent;border:1px solid rgba(255,255,255,0.04);padding:6px 8px;border-radius:8px;cursor:pointer;width: 32px;height: 32px;display:flex;align-items:center;justify-content:center;}
+  .card .edit img {width:16px; height:16px; filter: invert(1);}
+
+  /* CHARTS AREA */
+  .charts{display:grid;grid-template-columns:1fr;gap:10px}
+  .panel{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5);overflow:hidden}
+  .panel h3{margin:0 0 8px;color:var(--muted);font-size:14px}
+  .chart-wrap{width:100% !important;height:220px !important;min-height:140px}
+
+  /* --- WIDGET A RECEBER (CSS NOVO) --- */
+  .receivables-widget {grid-column: 1 / -1; min-height: 260px; display: flex; flex-direction: column;}
+  .rec-header {display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.05);}
+  .rec-nav {display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.05); padding: 4px 8px; border-radius: 8px;}
+  .rec-btn {background: none; border: none; color: var(--accent); cursor: pointer; font-size: 16px; padding: 0 5px; width: auto; min-width: auto;}
+  .rec-btn:hover {color: #fff;}
+  .rec-list {flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 5px;}
+  .rec-list::-webkit-scrollbar {width: 4px;}
+  .rec-list::-webkit-scrollbar-thumb {background: #333; border-radius: 4px;}
+  
+  .rec-item {display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; background: rgba(255,255,255,0.02); border-radius: 8px; border-left: 3px solid var(--muted); transition: 0.2s;}
+  .rec-item.paid {border-left-color: var(--accent); opacity: 0.5;}
+  .rec-item.pending {border-left-color: #ff9f43;}
+  .rec-date-box {background: rgba(255,255,255,0.08); padding: 5px 8px; border-radius: 6px; text-align: center; margin-right: 12px; min-width: 50px;}
+  .rec-day {font-weight: 700; font-size: 15px; color: #fff; display:block; line-height:1;}
+  .rec-month {font-size: 10px; text-transform: uppercase; color: var(--muted);}
+
+  /* RESPONSIVE */
+  @media (min-width:700px){
+    header{flex-direction:row;align-items:center}
+    .header-top{flex:1}
+    .actions-row{justify-content:flex-end; flex:0}
+    .charts{grid-template-columns:1.4fr 0.9fr}
+    .chart-wrap{height:300px !important}
+    .mobile-nav{display:none}
+  }
+  @media(max-width:699px){ .nav-buttons{ visibility:hidden; display:none; } }
+  
+  /* MOBILE NAV */
+  .mobile-nav{display:flex;gap:8px;position:fixed;left:12px;right:12px;bottom:12px;padding:8px;justify-content:space-between;background:linear-gradient(180deg, rgba(11,12,13,0.98), rgba(11,12,13,0.95));border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.6);z-index:60}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">CF</div>
+        <div class="title-block">
+          <h1>Dashboard</h1>
+          <div class="muted">Visão geral financeira</div>
+        </div>
+      </div>
+
+      <div class="top-actions">
+        <div class="nav-buttons">
+          <button class="btn" id="btn-transactions">Transações</button>
+          <button class="btn" id="btn-new-transaction">+ Nova</button>
+          <button class="btn" id="btn-reports">Relatórios</button>
+          <button class="btn" onclick="window.location.href='cartoes.html'">Cartões</button>
+          <button class="btn" onclick="window.location.href='receber.html'">A Receber</button>
+          <button class="btn" id="btn-logout">Sair</button>
+        </div>
+      </div>
+    </header>
+
+    <section class="cards-grid">
+      <div class="card">
+        <div>
+          <p class="title">Carteira</p>
+          <div class="value" id="carteira-value">R$ 0,00</div>
+          <div class="small">Dinheiro disponível</div>
+        </div>
+        <div style="margin-top:8px; display:flex;justify-content:flex-end;">
+          <button class="card edit" id="btn-edit-carteira"><img src="https://api.iconify.design/lucide:edit-2.svg" alt=""></button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div>
+          <p class="title">Saldo Previsto</p>
+          <div class="value" id="saldo-value" style="color:#00db9a">R$ 0,00</div>
+          <div class="small">Carteira + Salário - Gastos</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div>
+          <p class="title">Despesas (Mês)</p>
+          <div class="value" id="despesas-value" style="color:#ff6b6b">R$ 0,00</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div>
+          <p class="title">Fatura Cartão</p>
+          <div class="value" id="cartao-value" style="color:#ff9f43">R$ 0,00</div>
+        </div>
+      </div>
+
+      <div class="card" style="grid-column: span 2;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <p class="title">Salário</p>
+            <div class="value" id="salario-value">R$ 1.400,00</div>
+            <div class="small">Toque em editar para alterar</div>
+          </div>
+          <div><button class="card edit" id="btn-edit-salario"><img src="https://api.iconify.design/lucide:edit-2.svg" alt=""></button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="charts" aria-label="Gráficos">
+      
+      <div class="panel receivables-widget">
+        <div class="rec-header">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <h3 style="margin:0">A Receber</h3>
+            <div class="rec-nav">
+              <button class="rec-btn" id="rec-prev">❮</button>
+              <span id="rec-month-label" style="font-weight:700; font-size:14px; min-width:80px; text-align:center;">DEZ/2025</span>
+              <button class="rec-btn" id="rec-next">❯</button>
+            </div>
+          </div>
+          <a href="receber.html" title="Editar Recebíveis">
+            <img src="https://api.iconify.design/lucide:edit-2.svg" style="width:20px; height:20px; filter:invert(1); opacity:0.7;">
+          </a>
+        </div>
+        <div id="rec-list-container" class="rec-list">
+          <div style="text-align:center; padding:20px; color:#666">Carregando...</div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Despesas por Categoria</h3>
+        <div id="chart-categories" class="chart-wrap"></div>
+        <div class="small-muted" style="margin-top:8px">Toque nas fatias para ver detalhes</div>
+      </div>
+
+      <div class="panel">
+        <h3>Tendência Mensal (este ano)</h3>
+        <div id="chart-trend" class="chart-wrap"></div>
+      </div>
+
+      <div class="panel" style="grid-column: 1 / -1; margin-top:10px;">
+        <h3>Saldo vs Salário</h3>
+        <div id="chart-remaining" class="chart-wrap"></div>
+      </div>
+
+      <div class="panel" style="grid-column: 1 / -1; margin-top:10px;">
+        <h3>Cartões — por categoria (fatura)</h3>
+        <div id="chart-cards" class="chart-wrap"></div>
+      </div>
+
+       <div id="pie-by-category" style="display:none">
+        <h3>Cartões — por categoria (fatura)</h3>
+        <div id="chart-cards" class="chart-wrap"></div>
+      </div>
+    </div>
+
+    
+    </section>
+
+   
+    
+
+
+
+    <footer><div class="small-muted">Token: <code>localStorage.authToken</code></div></footer>
+  </div>
+
+  <div class="mobile-nav" id="mobile-nav" style="display:none;">
+    <button class="btn" id="m-trans">Transações</button>
+    <button class="btn primary" id="m-new">+ Nova</button>
+    <button class="btn" id="m-rep">Relatórios</button>
+    <button class="btn" id="m-logout">Sair</button>
+  </div>
+
+  <script>
+    const API_URL = "https://y-orpin-ten.vercel.app";
+    const token = () => localStorage.getItem('authToken') || '';
+
+    async function apiFetch(path, opts = {}) {
+      const headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
+      const t = token(); if (t) headers['Authorization'] = `Bearer ${t}`;
+      const res = await fetch(API_URL + path, Object.assign({}, opts, { headers }));
+      if (!res.ok) {
+        const body = await res.text();
+        throw new Error(`HTTP ${res.status}: ${body}`);
+      }
+      return res.json();
+    }
+
+    const FALLBACK = ['#4D9EF6','#FF6B6B','#FFD166','#06D6A0','#9B5DE5','#FF9F1C','#2EC4B6','#F15BB5','#8ACB88','#6A6EFC'];
+
+    function normalizeApiItems(arr) {
+      return (arr || []).map(it => ({
+        name: String(it.category ?? it.name ?? it.label ?? 'Sem categoria').trim(),
+        value: Number(it.total ?? it.amount ?? it.value ?? 0),
+        color: it.color ?? it.category_color ?? null
+      })).filter(i => i.value && !isNaN(i.value));
+    }
+
+    function groupSmall(items, maxSlices = 6) {
+      const sorted = items.slice().sort((a,b)=>b.value - a.value);
+      if (sorted.length <= maxSlices) return sorted;
+      const top = sorted.slice(0, maxSlices-1);
+      const others = sorted.slice(maxSlices-1).reduce((s,i)=>s+i.value,0);
+      top.push({ name: 'Outros', value: Math.round((others + Number.EPSILON) * 100)/100, color: '#6c7a89' });
+      return top;
+    }
+
+    function buildSeriesFromItems(items) {
+      return items.map((it, idx) => ({ name: it.name, y: it.value, color: it.color || FALLBACK[idx % FALLBACK.length] }));
+    }
+
+    function mergeItemsByName(...arrays) {
+      const map = new Map();
+      for (const arr of arrays) {
+        if (!Array.isArray(arr)) continue;
+        for (const it of arr) {
+          const name = String(it.name ?? it.category ?? 'Sem categoria').trim();
+          const key = name.toLowerCase();
+          const val = Number(it.value ?? it.y ?? it.amount ?? 0) || 0;
+          if (!map.has(key)) {
+            map.set(key, { name, value: val, color: it.color || null });
+          } else {
+            const cur = map.get(key);
+            cur.value = Number(cur.value || 0) + val;
+            if (!cur.color && it.color) cur.color = it.color;
+          }
+        }
+      }
+      return Array.from(map.values()).filter(i => i.value && !isNaN(i.value));
+    }
+
+    const baseOptions = {
+      chart: { backgroundColor: 'transparent', style: { fontFamily: 'Inter, system-ui, Arial' } },
+      accessibility: { enabled: false },
+      title: { style: { color: '#fff' } },
+      credits: { enabled: false },
+      legend: { itemStyle: { color: '#fff' }, itemHoverStyle: { color: '#fff' } },
+      tooltip: { backgroundColor: '#111', style: { color: '#fff' } },
+      xAxis: { labels: { style: { color: '#fff' } }, gridLineColor: 'rgba(255,255,255,0.03)' },
+      yAxis: { labels: { style: { color: '#fff' } }, gridLineColor: 'rgba(255,255,255,0.03)' }
+    };
+
+    let chartCategories, chartTrend, chartCards, chartCombined, chartRemaining;
+
+    // --- SEUS GRÁFICOS (MANTIDOS INTACTOS) ---
+    function renderCategories(items) {
+      const grouped = groupSmall(items, 6);
+      const seriesData = buildSeriesFromItems(grouped);
+      const opts = JSON.parse(JSON.stringify(baseOptions));
+      opts.chart.type = 'pie';
+      opts.plotOptions = {
+        pie: {
+          innerSize: '42%',
+          borderColor: '#0f1113',
+          borderWidth: 2,
+          dataLabels: { enabled: false },
+          showInLegend: true
+        }
+      };
+      opts.series = [{ name: 'Despesas', colorByPoint: false, data: seriesData }];
+      opts.responsive = {
+        rules: [{
+          condition: { maxWidth: 700 },
+          chartOptions: {
+            plotOptions: { pie: { innerSize: '28%' } },
+            legend: { align: 'center', verticalAlign: 'bottom', layout: 'horizontal' },
+            chart: { height: 240 }
+          }
+        }]
+      };
+      if (chartCategories) try { chartCategories.destroy(); } catch(e){}
+      chartCategories = Highcharts.chart('chart-categories', opts);
+    }
+
+    function renderCards(items) {
+      const grouped = groupSmall(items, 6);
+      const seriesData = buildSeriesFromItems(grouped);
+      const opts = JSON.parse(JSON.stringify(baseOptions));
+      opts.chart.type = 'pie';
+      opts.plotOptions = {
+        pie: { innerSize: '55%', borderColor: '#0f1113', borderWidth: 2, dataLabels: { enabled: false }, showInLegend: true }
+      };
+      opts.series = [{ name: 'Cartões', colorByPoint: false, data: seriesData }];
+      opts.responsive = {
+        rules: [{
+          condition: { maxWidth: 700 },
+          chartOptions: {
+            plotOptions: { pie: { innerSize: '36%' } },
+            legend: { align: 'center', verticalAlign: 'bottom', layout: 'horizontal' },
+            chart: { height: 220 }
+          }
+        }]
+      };
+      if (chartCards) try { chartCards.destroy(); } catch(e){}
+      chartCards = Highcharts.chart('chart-cards', opts);
+    }
+
+    function renderTrend(monthLabels, incomes, expenses) {
+      const opts = JSON.parse(JSON.stringify(baseOptions));
+      opts.chart.type = 'column';
+      opts.xAxis = { categories: monthLabels, labels: { style: { color: '#fff' } } };
+      opts.yAxis = { title: { text: '' }, labels: { style: { color: '#fff' } } };
+      opts.plotOptions = { column: { stacking: false } };
+      opts.series = [
+        { name: 'Receitas', data: incomes.map(n => Number(n || 0)), color: '#06d6a0' },
+        { name: 'Despesas', data: expenses.map(n => Number(n || 0)), color: '#ff6b6b' }
+      ];
+      opts.tooltip = { shared: true, backgroundColor: '#111' };
+      opts.responsive = {
+        rules: [{
+          condition: { maxWidth: 700 },
+          chartOptions: { legend: { align: 'center', verticalAlign: 'bottom', layout: 'horizontal' }, chart: { height: 240 } }
+        }]
+      };
+      if (chartTrend) try { chartTrend.destroy(); } catch(e){}
+      chartTrend = Highcharts.chart('chart-trend', opts);
+    }
+
+    function renderCombinedPie(items) {
+      const grouped = groupSmall(items, 8);
+      const seriesData = buildSeriesFromItems(grouped);
+      const opts = JSON.parse(JSON.stringify(baseOptions));
+      opts.chart.type = 'pie';
+      opts.title.text = 'Despesas por Categoria (todas as fontes)';
+      opts.plotOptions = {
+        pie: { innerSize: '40%', borderColor: '#0f1113', borderWidth: 2, dataLabels: { enabled: true, format: '{point.name}: {point.percentage:.1f}%' }, showInLegend: false }
+      };
+      opts.series = [{ name: 'Despesas', colorByPoint: false, data: seriesData }];
+      opts.tooltip = { pointFormat: '<b>R$ {point.y:.2f}</b> ({point.percentage:.1f}%)', backgroundColor: '#111' };
+      opts.responsive = {
+        rules: [{
+          condition: { maxWidth: 700 },
+          chartOptions: {
+            plotOptions: { pie: { innerSize: '22%' } },
+            legend: { enabled: false },
+            chart: { height: 240 }
+          }
+        }]
+      };
+      if (chartCombined) try { chartCombined.destroy(); } catch(e){}
+      chartCombined = Highcharts.chart('pie-by-category', opts);
+    }
+
+    function renderRemainingChart(salary, totalExpenses) {
+      const used = Number(totalExpenses || 0) || 0;
+      const sal = Number(salary || 0) || 0;
+      const saldo = Math.max(0, sal - used);
+      const exceed = Math.max(0, used - sal);
+      const percentUsed = sal > 0 ? Math.min(100, (used / sal) * 100) : 0;
+
+      const opts = JSON.parse(JSON.stringify(baseOptions));
+      opts.chart = Object.assign(opts.chart || {}, { type: 'column', animation: false });
+      opts.xAxis = { categories: ['Saldo'], labels: { style: { color: '#fff' } } };
+      opts.yAxis = { min: 0, title: { text: 'R$' }, labels: { style: { color: '#fff' } } };
+      opts.plotOptions = {
+        column: {
+          stacking: 'normal',
+          dataLabels: { enabled: true, formatter: function () { return 'R$ ' + Highcharts.numberFormat(this.y, 2, ',', '.'); } }
+        }
+      };
+
+      if (exceed > 0) {
+        opts.series = [
+          { name: 'Gasto (total)', data: [Number(used.toFixed(2))], color: '#ff6b6b' },
+          { name: 'Ultrapassou', data: [Number(exceed.toFixed(2))], color: '#8b0000' }
+        ];
+        opts.subtitle = { text: `Salário: R$ ${sal.toFixed(2)} — Gastou R$ ${used.toFixed(2)} (${percentUsed.toFixed(1)}%) — ULTRAPASSOU R$ ${exceed.toFixed(2)}`, style: { color: '#f0f0f0' } };
+      } else {
+        opts.series = [
+          { name: 'Gasto (total)', data: [Number(used.toFixed(2))], color: '#4D9EF6' },
+          { name: 'Falta até R$ ' + sal.toFixed(0), data: [Number(saldo.toFixed(2))], color: '#06d6a0' }
+        ];
+        opts.subtitle = { text: `Salário: R$ ${sal.toFixed(2)} — Gastou R$ ${used.toFixed(2)} (${percentUsed.toFixed(1)}%) — Restam R$ ${saldo.toFixed(2)}`, style: { color: '#f0f0f0' } };
+      }
+
+      opts.tooltip = { pointFormatter: function () { return `<span style="color:${this.color}">\u25CF</span> <b> ${this.series.name}:</b> R$ ${Highcharts.numberFormat(this.y, 2, ',', '.')}<br/>`; } };
+
+      opts.responsive = {
+        rules: [{
+          condition: { maxWidth: 700 },
+          chartOptions: { legend: { align: 'center', verticalAlign: 'bottom', layout: 'horizontal' }, chart: { height: 240 } }
+        }]
+      };
+
+      if (chartRemaining) try { chartRemaining.destroy(); } catch(e){}
+      chartRemaining = Highcharts.chart('chart-remaining', opts);
+
+      // reflow + fallback setSize (MANTIDO DO SEU CÓDIGO)
+      try { chartRemaining.reflow(); } catch (e) {}
+      setTimeout(() => {
+        try {
+          const container = chartRemaining && (chartRemaining.renderTo || chartRemaining.container);
+          const cw = container && (container.clientWidth || container.getBoundingClientRect().width);
+          if (!cw || cw < 50) {
+            const parentWidth = (container && container.parentElement) ? container.parentElement.clientWidth : Math.max(300, window.innerWidth - 40);
+            const newW = Math.max(300, parentWidth);
+            const newH = Math.max(160, Math.round(newW * 0.35));
+            chartRemaining.setSize(newW, newH, false);
+          } else {
+            const ch = Math.max(160, Math.round(cw * 0.35));
+            chartRemaining.setSize(cw, ch, false);
+          }
+          chartRemaining.reflow();
+        } catch (err) { console.warn('fallback setSize failed', err); }
+      }, 150);
+    }
+
+    // --- NOVA LÓGICA DO WIDGET A RECEBER ---
+    let widgetDate = new Date();
+    let receivablesCache = [];
+
+    function updateReceivablesWidget() {
+      const listEl = document.getElementById('rec-list-container');
+      const labelEl = document.getElementById('rec-month-label');
+      
+      const monthNames = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+      labelEl.textContent = `${monthNames[widgetDate.getMonth()]}/${widgetDate.getFullYear()}`;
+
+      const targetY = widgetDate.getFullYear();
+      const targetM = widgetDate.getMonth();
+
+      // Filtra os itens do mês
+      const filtered = receivablesCache.filter(item => {
+        const parts = item.due_date.split('T')[0].split('-');
+        const iY = parseInt(parts[0]);
+        const iM = parseInt(parts[1]) - 1; 
+        return iY === targetY && iM === targetM;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div style="text-align:center; padding:30px; color:#444">Nada previsto para este mês.</div>';
+        return;
+      }
+
+      let html = '';
+      filtered.forEach(item => {
+        const parts = item.due_date.split('T')[0].split('-');
+        const dia = parts[2];
+        const mes = monthNames[parseInt(parts[1])-1];
+        
+        const statusClass = item.received ? 'paid' : 'pending';
+        const statusText = item.received ? 'Recebido' : 'Pendente';
+        const valorFormatado = Number(item.amount).toLocaleString('pt-BR', {minimumFractionDigits: 2});
+
+        html += `
+          <div class="rec-item ${statusClass}">
+            <div style="display:flex; align-items:center;">
+              <div class="rec-date-box">
+                <span class="rec-day">${dia}</span>
+                <span class="rec-month">${mes}</span>
+              </div>
+              <div>
+                <div style="font-weight:600; font-size:14px;">${item.description}</div>
+                <div style="font-size:11px; color:#888;">
+                   ${item.installment_total > 1 ? `Parc. ${item.installment_current}/${item.installment_total}` : 'À vista'}
+                   • ${statusText}
+                </div>
+              </div>
+            </div>
+            <div style="font-weight:700; font-size:15px; color:#fff;">R$ ${valorFormatado}</div>
+          </div>
+        `;
+      });
+      listEl.innerHTML = html;
+    }
+
+    document.getElementById('rec-prev').onclick = () => { widgetDate.setMonth(widgetDate.getMonth() - 1); updateReceivablesWidget(); };
+    document.getElementById('rec-next').onclick = () => { widgetDate.setMonth(widgetDate.getMonth() + 1); updateReceivablesWidget(); };
+
+
+    // helpers
+    function formatBRL(v) { return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function getSalary(){ const s = Number(localStorage.getItem('salary') || 1400); return isNaN(s) ? 1400 : s; }
+    function setSalary(v){ localStorage.setItem('salary', Number(v)); const el = document.getElementById('salario-value'); if(el) el.textContent = formatBRL(Number(v)); }
+    function getCarteira(){ const c = Number(localStorage.getItem('carteira') || 0); return isNaN(c) ? 0 : c; }
+    function setCarteira(v){ localStorage.setItem('carteira', Number(v)); const el = document.getElementById('carteira-value'); if(el) el.textContent = formatBRL(Number(v)); }
+
+    // main loader
+    async function loadDashboard() {
+      try {
+        setSalary(getSalary());
+        setCarteira(getCarteira());
+        const monthValue = (new Date()).toISOString().substr(0,7);
+        const now = new Date(); // Definido para uso na apiFetch
+
+        // despesas por categoria
+        let respCat = [];
+        try { respCat = await apiFetch(`/reports/expenses-by-category?month=${monthValue}`); } catch(e){ console.warn('expenses fail', e); respCat = []; }
+        const catArr = Array.isArray(respCat) ? respCat : (respCat.data ?? respCat.items ?? respCat);
+        const itemsCat = normalizeApiItems(catArr);
+        renderCategories(itemsCat);
+
+        // monthly trend
+        let respTrend = [];
+        try { respTrend = await apiFetch(`/reports/monthly-trend?year=${new Date().getFullYear()}`); } catch(e){ console.warn('trend fail', e); respTrend = []; }
+        const trendArr = Array.isArray(respTrend) ? respTrend : (respTrend.data ?? respTrend.items ?? respTrend);
+        const months = Array(12).fill(0).map((_,i)=>({ month:i+1, incomes:0, expenses:0 }));
+        if (Array.isArray(trendArr) && trendArr.length) {
+          for (const r of trendArr) {
+            const m = Number(r.month) || Number(r.m) || 0;
+            const idx = Math.max(0, Math.min(11, m-1));
+            months[idx].incomes = Number(r.incomes ?? r.revenues ?? r.receitas ?? months[idx].incomes);
+            months[idx].expenses = Number(r.expenses ?? r.despesas ?? months[idx].expenses);
+          }
+        }
+        const monthLabels = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+        renderTrend(monthLabels, months.map(m=>m.incomes||0), months.map(m=>m.expenses||0));
+
+        // cards by category (cartões)
+        let respCards = [];
+        try { respCards = await apiFetch(`/reports/cards-by-category?month=${monthValue}`); } catch(e){ console.warn('cards fail', e); respCards = []; }
+        const cardsArr = Array.isArray(respCards) ? respCards : (respCards.data ?? respCards.items ?? respCards);
+        const itemsCards = normalizeApiItems(cardsArr);
+        renderCards(itemsCards);
+
+        // combined pie
+        const combined = mergeItemsByName(itemsCat, itemsCards);
+        renderCombinedPie(combined);
+
+        // remaining vs salary
+        const totalExpenses = combined.reduce((s,i)=>s + Number(i.value||0), 0);
+        const SALARY = getSalary();
+        renderRemainingChart(SALARY, totalExpenses);
+
+        // --- NOVO: BUSCAR A RECEBER ---
+        let respRec = [];
+        try { respRec = await apiFetch(`/receivables`); } catch(e){ console.warn('rec fail', e); respRec = []; }
+        receivablesCache = Array.isArray(respRec) ? respRec : [];
+        updateReceivablesWidget();
+
+        // quick numbers
+        const elDespesas = document.getElementById('despesas-value');
+        if(elDespesas) elDespesas.textContent = formatBRL(totalExpenses);
+        const totalCart = itemsCards.reduce((s,i)=>s + Number(i.value||0), 0);
+        const elCartao = document.getElementById('cartao-value');
+        if(elCartao) elCartao.textContent = formatBRL(totalCart);
+        const carteira = getCarteira();
+        const elSaldo = document.getElementById('saldo-value');
+        const saldo = carteira + (SALARY - totalExpenses);
+        if(elSaldo) elSaldo.textContent = formatBRL(saldo);
+
+        // ensure charts redraw correctly: reflow + fallback setSize
+        setTimeout(()=> {
+          [chartCategories, chartTrend, chartCards, chartCombined, chartRemaining].forEach(c => {
+            try { c?.reflow(); } catch(e){}
+          });
+          // fallback explicitly set size if container width tiny
+          [chartCategories, chartTrend, chartCards, chartCombined, chartRemaining].forEach(c => {
+            if(!c) return;
+            const container = c.renderTo || c.container;
+            const cw = container && (container.clientWidth || container.getBoundingClientRect().width);
+            if(!cw || cw < 40) {
+              const w = Math.max(280, window.innerWidth - 40);
+              const h = Math.max(180, Math.round(w * 0.5));
+              try { c.setSize(w, h, false); } catch(e){}
+            }
+          });
+        }, 220);
+
+      } catch (err) {
+        console.error('Erro ao gerar dashboard:', err);
+        // don't spam user with alerts in dev; show minimal
+        // alert('Erro ao carregar dashboard: ' + err.message);
+      }
+    }
+
+    // events & navigation (attach safely)
+    function safeAdd(id, ev, fn){ const el = document.getElementById(id); if(el) el.addEventListener(ev, fn); }
+
+    safeAdd('btn-transactions', 'click', ()=> window.location.href = 'transactions.html');
+    safeAdd('btn-new-transaction', 'click', ()=> window.location.href = 'adicionar.html'); 
+    safeAdd('btn-reports', 'click', ()=> document.getElementById('chart-categories')?.scrollIntoView({ behavior:'smooth' }));
+    safeAdd('m-trans','click', ()=> window.location.href = 'transactions.html');
+    safeAdd('m-new','click', ()=> window.location.href = 'adicionar.html'); 
+    safeAdd('m-rep','click', ()=> document.getElementById('chart-categories')?.scrollIntoView({ behavior:'smooth' }));
+
+    function logout(){
+      try { localStorage.removeItem('authToken'); } catch(e){ console.warn(e); } finally { window.location.href = 'login.html'; }
+    }
+    safeAdd('btn-logout','click', logout);
+    safeAdd('m-logout','click', logout);
+
+    safeAdd('btn-edit-salario','click', ()=>{
+      const curr = getSalary();
+      const val = prompt('Defina o salário mensal (R$):', String(curr));
+      if(val !== null){ const n = Number(val.toString().replace(',', '.')); if(!isNaN(n)){ setSalary(n); loadDashboard(); } else alert('Valor inválido'); }
+    });
+
+    safeAdd('btn-edit-carteira','click', ()=>{
+      const curr = getCarteira();
+      const val = prompt('Defina o valor da Carteira (R$):', String(curr));
+      if(val !== null){ const n = Number(val.toString().replace(',', '.')); if(!isNaN(n)){ setCarteira(n); loadDashboard(); } else alert('Valor inválido'); }
+    });
+
+    // mobile nav visibility
+    function updateMobileNavVisibility(){
+      const mobileNav = document.getElementById('mobile-nav');
+      if(!mobileNav) return;
+      if(window.matchMedia('(max-width:699px)').matches) mobileNav.style.display = 'flex';
+      else mobileNav.style.display = 'none';
+    }
+    window.addEventListener('resize', ()=> updateMobileNavVisibility());
+
+    // debounce resize -> reflow charts
+    let resizeTimer;
+    window.addEventListener('resize', ()=> {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(()=> {
+        [chartCategories, chartTrend, chartCards, chartCombined, chartRemaining].forEach(c => {
+          try { c?.reflow(); } catch(e){}
+        });
+      }, 160);
+    });
+
+    // start
+    document.addEventListener('DOMContentLoaded', ()=> {
+      if(!localStorage.getItem('salary')) localStorage.setItem('salary', 1400);
+      if(!localStorage.getItem('carteira')) localStorage.setItem('carteira', 0);
+      loadDashboard();
+      updateMobileNavVisibility();
+    });
+  </script>
+</body>
+</html>

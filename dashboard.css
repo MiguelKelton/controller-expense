@@ -1,0 +1,184 @@
+:root{
+  --bg:#0f1113;
+  --card:#0b0c0d;
+  --muted:#9aa1a6;
+  --white:#fff;
+  --accent:#00db9a;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--white);font-family:Inter,system-ui,Arial,-apple-system; -webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;}
+
+/* container */
+.container{
+  width:100%;
+  max-width:1100px;
+  margin:10px auto;
+  padding:12px;
+}
+
+/* HEADER - mobile-first */
+header{
+  display:flex;
+  flex-direction:column; /* mobile: empilha logo/titulo e ações */
+  gap:18px;
+  align-items:stretch;
+  margin-bottom:12px;
+  justify-content: space-between;
+}
+
+/* linha superior: logo + title */
+.header-top{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  justify-content:space-between;
+}
+.brand{display:flex;gap:10px;align-items:center}
+.logo{width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#12b886,#06d6a0);display:flex;align-items:center;justify-content:center;font-weight:700;color:#041117}
+.title-block{display:flex;flex-direction:column;min-width:0}
+.title-block h1{font-size:16px;margin:0;line-height:1}
+.title-block .muted{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* actions row (separa de header-top para ficar em linha própria no mobile) */
+.actions-row{
+  display:flex;
+  gap:8px;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+}
+
+/* buttons */
+.nav-buttons{display:flex;gap:8px;flex-wrap:wrap;
+
+}
+.btn{width: 100px; background-color: #0f1113;;border:1px solid #06d6a0;color:var(--white);padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px; font-weight: bold;}
+.btn.primary{background:linear-gradient(90deg,#06d6a0,#12b886);color:#041117;font-weight:600}
+.small-muted{color:var(--muted);font-size:13px}
+
+/* CARDS GRID */
+.cards-grid{
+  display:grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap:12px;
+  margin-bottom:12px;
+}
+.card{
+  background:var(--card);
+  border-radius:12px;
+  padding:12px;
+  box-shadow:0 10px 28px rgba(0,0,0,.5);
+  min-height:88px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  position:relative;
+  overflow:hidden;
+}
+.card .title{font-size:13px;color:var(--muted);margin:0}
+.card .value{font-size:18px;font-weight:700;margin-top:6px;word-break:break-word}
+.card .small{font-size:12px;color:var(--muted);margin-top:6px}
+
+/* edit button inside card (aligned top-right) */
+.card .edit {
+  position:absolute;
+  right:10px;
+  top:10px;
+  background:transparent;
+  border:1px solid rgba(255,255,255,0.04);
+  padding:6px 8px;
+  border-radius:8px;
+  cursor:pointer;
+  font-size:14px;
+  line-height:1;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width: 50px;
+  height: 50px;
+}
+
+/* CHARTS (mantém o que já está funcionando) */
+.charts{display:grid;grid-template-columns:1fr;gap:10px}
+.panel{background:var(--card);padding:12px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.5);overflow:hidden}
+.panel h3{margin:0 0 8px;color:var(--muted);font-size:14px}
+.chart-wrap{width:100% !important;height:220px !important;min-height:140px}
+
+/* PIE grande */
+#pie-by-category{width:100%;height:220px;margin-top:10px;border-radius:12px;padding:8px;background:var(--card);overflow:hidden}
+
+/* bottom nav (mobile) */
+.mobile-nav{display:flex;gap:8px;position:fixed;left:12px;right:12px;bottom:12px;padding:8px;justify-content:space-between;background:linear-gradient(180deg, rgba(11,12,13,0.98), rgba(11,12,13,0.95));border-radius:14px;box-shadow:0 14px 40px rgba(0,0,0,.6);z-index:60}
+
+/* DESKTOP / TABLET: reorganiza header para linha única */
+@media (min-width:700px){
+  header{flex-direction:row;align-items:center}
+  .header-top{flex:1}
+  .actions-row{justify-content:flex-end; flex:0}
+  .charts{grid-template-columns:1.4fr 0.9fr}
+  .chart-wrap{height:300px !important}
+  #pie-by-category{height:300px}
+  .mobile-nav{display:none}
+  
+}
+@media(max-width:699px){
+  .nav-buttons{
+    visibility:hidden;
+  }
+}
+
+/* LARGE */
+@media (min-width:1024px){
+  .container{max-width:1200px}
+  .chart-wrap{height:340px !important}
+  #pie-by-category{height:360px}
+}
+
+/* VERY SMALL */
+@media (max-width:360px){
+  .chart-wrap{height:180px !important}
+  #pie-by-category{height:180px}
+}
+
+img{
+  width: 20px;
+  height: 30px; 
+  margin-left: 20px;
+  filter: invert(1); /* Inverte cor para ficar visível no fundo escuro */
+}
+/* --- ESTILO DO NOVO QUADRO A RECEBER --- */
+.receivables-widget {
+  grid-column: 1 / -1; /* Ocupa a largura total */
+  min-height: 260px;
+  display: flex; flex-direction: column;
+}
+.rec-header {
+  display: flex; justify-content: space-between; align-items: center;
+  margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.rec-nav {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.05); padding: 4px 8px; border-radius: 8px;
+}
+.rec-btn { background: none; border: none; color: var(--accent); cursor: pointer; font-size: 16px; padding: 0 5px; width: auto; }
+.rec-btn:hover { color: #fff; }
+.rec-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding-right: 5px; }
+.rec-list::-webkit-scrollbar { width: 4px; }
+.rec-list::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+
+.rec-item {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 12px; background: rgba(255,255,255,0.02); border-radius: 8px;
+  border-left: 3px solid var(--muted); transition: 0.2s;
+}
+.rec-item.paid { border-left-color: var(--accent); opacity: 0.5; }
+.rec-item.pending { border-left-color: #ff9f43; } /* Laranja */
+
+.rec-date-box {
+  background: rgba(255,255,255,0.08); padding: 5px 8px; border-radius: 6px; 
+  text-align: center; margin-right: 12px; min-width: 50px;
+}
+.rec-day { font-weight: 700; font-size: 15px; color: #fff; display:block; line-height:1; }
+.rec-month { font-size: 10px; text-transform: uppercase; color: var(--muted); }

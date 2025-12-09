@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Meus Cartões</title>
+  <style>
+    :root {
+      --bg: #0f1113;
+      --card: #1a1d21;
+      --accent: #12b886;
+      --muted: #9aa1a6;
+      --white: #fff;
+      --radius: 12px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--white);font-family:Inter,system-ui,sans-serif;}
+    a{text-decoration:none}
+    
+    .wrap{max-width:1000px;margin:0 auto;padding:20px;}
+    
+    /* Header */
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:25px; }
+    h1{ font-size:22px; margin:0; }
+    .btn-back { background:rgba(255,255,255,0.1); color:#fff; padding:8px 16px; border-radius:8px; font-size:14px; transition:0.2s; }
+    .btn-back:hover { background:rgba(255,255,255,0.2); }
+
+    /* Grid layout */
+    .grid { display:grid; grid-template-columns: 1fr; gap:25px; }
+    @media(min-width: 800px) { .grid { grid-template-columns: 1fr 380px; align-items:start; } }
+
+    /* Card Box (Container) */
+    .box { background:var(--card); padding:20px; border-radius:var(--radius); border:1px solid rgba(255,255,255,0.05); }
+    
+    /* Form Styles */
+    label { display:block; font-size:13px; color:var(--muted); margin:12px 0 6px; }
+    input, select { 
+      width:100%; padding:0 12px; height:44px; background:#0b0c0d; 
+      border:1px solid rgba(255,255,255,0.1); color:#fff; border-radius:8px; outline:none;
+    }
+    input:focus { border-color:var(--accent); }
+    .row { display:flex; gap:10px; }
+    .row > * { flex:1; }
+
+    button.save {
+      width:100%; margin-top:20px; height:44px; border:none; border-radius:8px;
+      background:var(--accent); color:#000; font-weight:700; cursor:pointer;
+    }
+    button.save:hover { opacity:0.9; }
+
+    /* Visual dos Cartões (Lista) */
+    .card-list { display:grid; gap:15px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+    
+    .credit-card {
+      background: linear-gradient(135deg, #333, #111);
+      border-radius: 14px;
+      padding: 20px;
+      position: relative;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      transition: transform 0.2s;
+    }
+    .credit-card:hover { transform: translateY(-3px); }
+    
+    .card-top { display:flex; justify-content:space-between; align-items:start; }
+    .card-bank { font-weight:700; font-size:16px; letter-spacing:1px; text-transform:uppercase; }
+    .card-chip { width:36px; height:26px; background:#d4af37; border-radius:4px; opacity:0.8; }
+    
+    .card-info { margin-top:15px; }
+    .card-name { font-size:18px; font-weight:600; text-shadow:0 2px 4px rgba(0,0,0,0.5); }
+    .card-limit { font-size:13px; opacity:0.8; margin-top:4px; }
+    
+    .card-dates { 
+      font-size:11px; margin-top:15px; display:flex; gap:15px; opacity:0.7; 
+      border-top:1px solid rgba(255,255,255,0.2); padding-top:8px;
+    }
+
+    .btn-delete {
+      position:absolute; top:15px; right:15px;
+      background:rgba(0,0,0,0.4); color:#ff6b6b; border:none;
+      width:32px; height:32px; border-radius:50%; cursor:pointer;
+      display:flex; align-items:center; justify-content:center;
+      font-size:18px; transition:0.2s;
+    }
+    .btn-delete:hover { background: #ff6b6b; color:#fff; }
+
+    /* Mensagens */
+    .msg { padding:12px; border-radius:8px; margin-bottom:15px; display:none; font-size:14px; }
+    .success { background:rgba(18,184,134,0.15); color:#55efc4; }
+    .error { background:rgba(255,100,100,0.15); color:#ffb3b3; }
+
+    /* Cores pré-definidas para seleção */
+    .color-opts { display:flex; gap:8px; margin-top:8px; }
+    .color-opt { width:24px; height:24px; border-radius:50%; cursor:pointer; border:2px solid transparent; }
+    .color-opt.selected { border-color:#fff; transform:scale(1.1); }
+
+  </style>
+</head>
+<body>
+
+  <div class="wrap">
+    <header>
+      <h1>Gerenciar Cartões</h1>
+      <a href="dashboard.html" class="btn-back">← Voltar</a>
+    </header>
+
+    <div class="grid">
+      
+      <div class="box" style="order:2">
+        <h3 style="margin-top:0">Novo Cartão</h3>
+        <div id="msg-box" class="msg"></div>
+
+        <label>Apelido do Cartão</label>
+        <input id="c-name" placeholder="Ex: Nubank, Cartão Black..." />
+
+        <label>Banco / Bandeira</label>
+        <input id="c-bank" placeholder="Ex: Mastercard, Visa..." />
+
+        <label>Limite (R$)</label>
+        <input id="c-limit" type="number" placeholder="0.00" />
+
+        <div class="row">
+          <div>
+            <label>Dia Fechamento</label>
+            <input id="c-close" type="number" min="1" max="31" placeholder="Ex: 5" />
+          </div>
+          <div>
+            <label>Dia Vencimento</label>
+            <input id="c-due" type="number" min="1" max="31" placeholder="Ex: 12" />
+          </div>
+        </div>
+
+        <label>Cor do Cartão</label>
+        <div class="color-opts" id="color-picker">
+          </div>
+        <input type="hidden" id="c-color" value="#333333">
+
+        <button class="save" id="btn-save">Cadastrar Cartão</button>
+      </div>
+
+      <div style="order:1">
+        <h3 style="margin-top:0; color:var(--muted)">Seus Cartões</h3>
+        <div id="cards-container" class="card-list">
+          <div style="color:#666; padding:20px;">Carregando cartões...</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+  // 🔥 CONFIGURAÇÃO DA API
+  const API_URL = 'https://y-orpin-ten.vercel.app';
+  const token = localStorage.getItem('authToken');
+
+  if (!token) window.location.href = 'login.html';
+
+  // Cores disponíveis
+  const COLORS = ['#820AD1', '#F79E1B', '#EC008C', '#00C1EB', '#2C3E50', '#27AE60', '#C0392B'];
+
+  // --- API FETCH ---
+  async function api(endpoint, method='GET', body=null) {
+    const opts = {
+      method,
+      headers: { 
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      }
+    };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(API_URL + endpoint, opts);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Erro na requisição');
+    return data;
+  }
+
+  // --- UI HELPERS ---
+  const $ = id => document.getElementById(id);
+  
+  function showMsg(txt, isError=false) {
+    const el = $('msg-box');
+    el.textContent = txt;
+    el.className = `msg ${isError ? 'error' : 'success'}`;
+    el.style.display = 'block';
+    setTimeout(() => el.style.display = 'none', 3000);
+  }
+
+  // --- CARREGAR CARTÕES ---
+  async function loadCards() {
+    const container = $('cards-container');
+    try {
+      const cards = await api('/cards');
+      
+      if (cards.length === 0) {
+        container.innerHTML = '<div style="color:#666">Nenhum cartão cadastrado.</div>';
+        return;
+      }
+
+      container.innerHTML = '';
+      cards.forEach(card => {
+        const div = document.createElement('div');
+        div.className = 'credit-card';
+        // Aplica a cor escolhida como gradiente
+        div.style.background = `linear-gradient(135deg, ${card.color || '#333'}, #111)`;
+        
+        div.innerHTML = `
+          <button class="btn-delete" onclick="deleteCard('${card.id}')">×</button>
+          <div class="card-top">
+            <div class="card-bank">${card.bank || 'Cartão'}</div>
+            <div class="card-chip"></div>
+          </div>
+          <div class="card-info">
+            <div class="card-name">${card.name}</div>
+            <div class="card-limit">Limite: R$ ${Number(card.limit_amount).toLocaleString('pt-BR', {minimumFractionDigits:2})}</div>
+          </div>
+          <div class="card-dates">
+            <span>Fecha dia ${card.closing_day}</span>
+            <span>Vence dia ${card.due_day}</span>
+          </div>
+        `;
+        container.appendChild(div);
+      });
+
+    } catch (err) {
+      container.innerHTML = `<div style="color:#ff6b6b">Erro ao carregar: ${err.message}</div>`;
+    }
+  }
+
+  // --- CADASTRAR CARTÃO ---
+  $('btn-save').onclick = async () => {
+    const btn = $('btn-save');
+    const name = $('c-name').value;
+    const bank = $('c-bank').value;
+    const limit = $('c-limit').value;
+    const close = $('c-close').value;
+    const due = $('c-due').value;
+    const color = $('c-color').value;
+
+    if(!name || !limit || !close || !due) {
+      return showMsg('Preencha nome, limite e datas.', true);
+    }
+
+    try {
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+
+      await api('/cards', 'POST', {
+        name,
+        bank,
+        limit_amount: limit,
+        due_day: close,    // Atenção: Sua API pede due_day e closing_day
+        closing_day: due,  // Inverti aqui de propósito ou segue a lógica? 
+                           // Geralmente: Due = Vencimento, Closing = Fechamento.
+                           // Vou mandar certo abaixo:
+        due_day: due,
+        closing_day: close,
+        color
+      });
+
+      showMsg('Cartão criado com sucesso!');
+      
+      // Limpar form
+      $('c-name').value = '';
+      $('c-bank').value = '';
+      $('c-limit').value = '';
+      $('c-close').value = '';
+      $('c-due').value = '';
+      
+      loadCards();
+
+    } catch (err) {
+      showMsg(err.message, true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Cadastrar Cartão';
+    }
+  };
+
+  // --- DELETAR CARTÃO ---
+  window.deleteCard = async (id) => {
+    if(!confirm('Tem certeza? Isso apagará todas as compras deste cartão.')) return;
+    try {
+      await api(`/cards/${id}`, 'DELETE');
+      loadCards();
+    } catch (err) {
+      alert('Erro ao excluir: ' + err.message);
+    }
+  };
+
+  // --- COLOR PICKER ---
+  function initColors() {
+    const box = $('color-picker');
+    COLORS.forEach(c => {
+      const circle = document.createElement('div');
+      circle.className = 'color-opt';
+      circle.style.backgroundColor = c;
+      circle.onclick = () => {
+        document.querySelectorAll('.color-opt').forEach(el => el.classList.remove('selected'));
+        circle.classList.add('selected');
+        $('c-color').value = c;
+      };
+      box.appendChild(circle);
+    });
+    // Seleciona o primeiro
+    if(box.firstChild) box.firstChild.click();
+  }
+
+  // Start
+  initColors();
+  loadCards();
+
+</script>
+</body>
+</html>

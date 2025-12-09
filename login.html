@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login — Meu Financeiro</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="card" style="max-width:980px;">
+    <!-- split: left image (decor) + right form -->
+    <div class="split">
+      <div class="split-left" aria-hidden="true"></div>
+
+      <div class="split-right">
+        <div id="message-box" class="message hidden" aria-live="polite"></div>
+        <h2 class="title">Login</h2>
+        <p class="subtitle muted">Acesse sua conta para gerenciar suas finanças</p>
+
+        <form id="login-form" class="form" action="#" method="post" onsubmit="return false;">
+          <div class="field">
+            <label for="login-email">Email</label>
+            <input id="login-email" name="email" type="email" class="input" placeholder="seu@exemplo.com" required>
+          </div>
+
+          <div class="field">
+            <label for="login-password">Senha</label>
+            <div class="password-wrap">
+              <input id="login-password" name="password" type="password" class="input" placeholder="Sua senha" required>
+              <button type="button" class="btn-icon" id="toggle-login-pwd" aria-label="Mostrar senha">👁️</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary full" id="btn-login">Entrar</button>
+        </form>
+
+        <p class="muted" style="margin-top:8px">
+          Não tem uma conta?
+          <a class="link" href="cadastro.html">Cadastre-se</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+
+  // 🔥 1. CORREÇÃO DA URL (Removi o https duplicado e a barra final)
+const VERCEL_API = "https://y-orpin-ten.vercel.app";
+  // 🔥 2. SIMPLIFICAÇÃO: Vamos usar sempre a API da Vercel
+  // Isso garante que funciona localmente (abrindo o arquivo) ou hospedado
+  const API_BASE = VERCEL_API;
+
+  console.log("➡ Conectando na API:", API_BASE);
+
+  function api(path) {
+    // Garante que o path sempre comece com /
+    if (!path.startsWith("/")) path = "/" + path;
+    return API_BASE + path;
+  }
+
+  // Elementos
+  const loginForm = document.getElementById("login-form");
+  const inputEmail = document.getElementById("login-email");
+  const inputPassword = document.getElementById("login-password");
+  const btnLogin = document.getElementById("btn-login");
+  const msg = document.getElementById("message-box");
+  const toggleBtn = document.getElementById("toggle-login-pwd"); // Botão do olho
+
+  // Funcionalidade do "Olho" para ver a senha
+  toggleBtn.addEventListener("click", () => {
+      const type = inputPassword.getAttribute("type") === "password" ? "text" : "password";
+      inputPassword.setAttribute("type", type);
+  });
+
+  function showMessage(txt) {
+    msg.textContent = txt;
+    msg.style.display = "block";
+    msg.className = "message error"; // Estilo de erro
+  }
+
+  function clearMessage() {
+    msg.textContent = "";
+    msg.style.display = "none";
+  }
+
+  loginForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearMessage();
+
+    const email = inputEmail.value.trim();
+    const password = inputPassword.value;
+
+    if (!email) return showMessage("Informe o email.");
+    if (!password) return showMessage("Informe a senha.");
+
+    btnLogin.textContent = "Entrando...";
+    btnLogin.disabled = true; // Evita clique duplo
+
+    console.log("➡ Tentando Logar em:", api("/login"));
+
+    try {
+      const res = await fetch(api("/login"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+          throw new Error(data.error || "Erro ao fazer login");
+      }
+
+      // 🔥 3. CORREÇÃO DO TOKEN
+      // A API devolve { message: "...", user: {...}, token: "..." }
+      const token = data.token; 
+      
+      if (!token) throw new Error("API não retornou o token de acesso.");
+
+      // Salva o token e dados do usuário
+      localStorage.setItem("authToken", token);
+      if(data.user) {
+          localStorage.setItem("userData", JSON.stringify(data.user));
+      }
+
+      showMessage("Login realizado! Redirecionando...");
+      msg.className = "message success"; // Estilo de sucesso
+
+      // Pequeno delay para o usuário ver a mensagem antes de mudar de página
+      setTimeout(() => {
+          window.location.href = "dashboard.html";
+      }, 1000);
+
+    } catch (err) {
+      console.error("❌ Erro login:", err);
+      showMessage(err.message);
+    } finally {
+      btnLogin.textContent = "Entrar";
+      btnLogin.disabled = false;
+    }
+  });
+
+})();
+</script>
+
+
+</body>
+</html>

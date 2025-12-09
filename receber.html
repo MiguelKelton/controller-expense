@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>A Receber</title>
+  <style>
+    :root { --bg: #0f1113; --card: #1a1d21; --accent: #2ed573; --white: #fff; --muted: #9aa1a6; --danger: #ff4757; }
+    body{background:var(--bg);color:var(--white);font-family:Inter, sans-serif;margin:0;padding:20px;}
+    .wrap{max-width:800px;margin:0 auto;}
+    
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+    h1{font-size:22px;margin:0;}
+    .btn-back{color:#fff;text-decoration:none;padding:8px 12px;background:rgba(255,255,255,0.1);border-radius:8px;}
+    
+    /* Mensagens de Feedback */
+    #msg-box { padding:12px; border-radius:8px; margin-bottom:15px; display:none; font-weight:bold; }
+    .msg-error { background: rgba(255, 71, 87, 0.2); color: #ff6b81; border: 1px solid #ff4757; }
+    .msg-success { background: rgba(46, 213, 115, 0.2); color: #2ed573; border: 1px solid #2ed573; }
+
+    /* Form */
+    .box{background:var(--card);padding:20px;border-radius:12px;margin-bottom:20px; border:1px solid rgba(255,255,255,0.05);}
+    input, button {width:100%; height: 44px; padding:0 12px; margin-top:10px; border-radius:8px; border:1px solid #333; background:#0b0c0d; color:#fff;}
+    button{background:var(--accent);color:#000;font-weight:bold;cursor:pointer;border:none; transition:opacity 0.2s;}
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button:hover:not(:disabled) { opacity: 0.9; }
+    .row{display:flex;gap:10px;}
+    .row > * { flex: 1; }
+    
+    /* List */
+    .item{display:flex;justify-content:space-between;align-items:center;background:var(--card);padding:15px;border-radius:12px;margin-bottom:10px;border-left:4px solid #555;}
+    .item.paid{border-left-color:var(--accent);opacity:0.6;}
+    .date{font-size:12px;color:var(--muted);display:block;margin-top:4px;}
+    
+    .actions { display: flex; align-items: center; gap: 8px; }
+    .actions button{width:auto; height: 36px; margin:0; padding:0 12px;}
+    .btn-check{background:var(--accent);color:#000;}
+    .btn-del{background:var(--danger);color:#fff;}
+  </style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Contas a Receber</h1>
+    <a href="dashboard.html" class="btn-back">← Voltar</a>
+  </header>
+
+  <div id="msg-box"></div>
+
+  <div class="box">
+    <h3>Novo Recebível</h3>
+    <input id="desc" placeholder="Ex: Empréstimo do João, Freelance..." />
+    <div class="row">
+      <input id="amount" type="number" step="0.01" placeholder="Valor (R$)" />
+      <input id="date" type="date" />
+    </div>
+    <div class="row">
+        <input id="installments" type="number" min="1" value="1" placeholder="Parcelas (1 = único)" />
+    </div>
+    <button id="btn-add" onclick="add()">Adicionar</button>
+  </div>
+
+  <div id="list">Carregando...</div>
+</div>
+
+<script>
+  // 🔥 URL DA SUA API NA VERCEL
+  const API_URL = "https://y-orpin-ten.vercel.app";
+  const token = localStorage.getItem('authToken');
+  
+  if(!token) window.location.href = 'login.html';
+
+  // Helper de UI para mostrar mensagens sem usar alert()
+  function notify(msg, type = 'error') {
+    const box = document.getElementById('msg-box');
+    box.textContent = msg;
+    box.className = type === 'success' ? 'msg-success' : 'msg-error';
+    box.style.display = 'block';
+    setTimeout(() => { box.style.display = 'none'; }, 4000);
+  }
+
+  // Função API "Anti-Crash"
+  async function api(url, method='GET', body=null) {
+    const opts = { 
+        method, 
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` } 
+    };
+    if(body) opts.body = JSON.stringify(body);
+    
+    try {
+        const res = await fetch(API_URL + url, opts);
+        
+        // Antes de tentar ler JSON, verifica se a resposta foi OK
+        const textData = await res.text();
+        
+        // Se deu erro (400, 404, 500), lança erro com o texto
+        if (!res.ok) {
+            throw new Error(`Erro API (${res.status}): ${textData.substring(0, 50)}...`);
+        }
+
+        // Tenta converter o texto para JSON
+        try {
+            return JSON.parse(textData);
+        } catch (jsonErr) {
+            // Se falhar, é porque veio HTML ou texto puro
+            return textData; 
+        }
+
+    } catch (err) {
+        console.error("Falha na requisição:", err);
+        notify(err.message, 'error');
+        return null; // Retorna nulo para quem chamou saber que falhou
+    }
+  }
+
+  async function load() {
+    const list = document.getElementById('list');
+    list.innerHTML = '<div style="text-align:center; color:#666">Atualizando...</div>';
+    
+    const items = await api('/receivables');
+    
+    // Se veio nulo (erro), para aqui.
+    if(items === null) {
+        list.innerHTML = '<div style="text-align:center; color:#ff4757">Erro ao carregar. Verifique sua conexão.</div>';
+        return;
+    }
+
+    if(!Array.isArray(items) || items.length === 0) { 
+        list.innerHTML = '<div style="text-align:center; color:#666">Nada a receber.</div>'; 
+        return; 
+    }
+
+    list.innerHTML = '';
+    items.forEach(item => {
+      const div = document.createElement('div');
+      div.className = `item ${item.received ? 'paid' : ''}`;
+      
+      // Formatação segura de data
+      let dateStr = 'Data inválida';
+      if(item.due_date) {
+          const [ano, mes, dia] = item.due_date.split('T')[0].split('-');
+          dateStr = `${dia}/${mes}/${ano}`;
+      }
+      
+      const parc = item.installment_total > 1 ? `(${item.installment_current}/${item.installment_total})` : '';
+
+      div.innerHTML = `
+        <div>
+          <strong style="font-size:15px">${item.description} ${parc}</strong>
+          <span class="date">Vence: ${dateStr}</span>
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:bold; color: #2ed573; font-size:16px; margin-bottom:5px;">R$ ${Number(item.amount).toFixed(2)}</div>
+          <div class="actions">
+            ${!item.received ? 
+                `<button class="btn-check" onclick="confirmRec('${item.id}')" title="Confirmar Recebimento">✔</button>` : 
+                '<small style="color:#2ed573; margin-right:10px;">Recebido</small>'}
+            <button class="btn-del" onclick="del('${item.id}')" title="Apagar">🗑</button>
+          </div>
+        </div>
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  async function add() {
+    const btn = document.getElementById('btn-add');
+    const desc = document.getElementById('desc').value;
+    const amount = document.getElementById('amount').value;
+    const date = document.getElementById('date').value;
+    const inst = document.getElementById('installments').value;
+
+    if(!desc || !amount || !date) return notify('Preencha descrição, valor e data.', 'error');
+
+    btn.disabled = true;
+    btn.textContent = "Salvando...";
+
+    const res = await api('/receivables', 'POST', { description: desc, amount, date, installments: inst });
+    
+    if(res) {
+        notify('Adicionado com sucesso!', 'success');
+        document.getElementById('desc').value = '';
+        document.getElementById('amount').value = '';
+        load();
+    }
+    
+    btn.disabled = false;
+    btn.textContent = "Adicionar";
+  }
+
+  async function confirmRec(id) {
+    if(!confirm('Confirmar que recebeu esse valor? Ele será somado ao seu saldo.')) return;
+    const res = await api(`/receivables/${id}/confirm`, 'PUT');
+    if(res) {
+        notify('Valor recebido!', 'success');
+        load();
+    }
+  }
+
+  async function del(id) {
+    if(!confirm('Tem certeza que deseja apagar?')) return;
+    const res = await api(`/receivables/${id}`, 'DELETE');
+    if(res) {
+        notify('Apagado.', 'success');
+        load();
+    }
+  }
+
+  // Inicialização
+  const today = new Date().toISOString().split('T')[0];
+  const dateInput = document.getElementById('date');
+  if(dateInput) dateInput.value = today;
+  
+  load();
+</script>
+
+</body>
+</html>

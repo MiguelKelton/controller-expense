@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Gerenciar Categorias</title>
+  <style>
+    :root { --bg: #0f1113; --card: #1a1d21; --accent: #00db9a; --white: #fff; --muted: #9aa1a6; --danger: #ff6b6b; }
+    body{background:var(--bg);color:var(--white);font-family:Inter, sans-serif;margin:0;padding:20px;}
+    .wrap{max-width:800px;margin:0 auto;}
+    
+    header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;}
+    h1{font-size:22px;margin:0;}
+    .btn-back{color:#fff;text-decoration:none;padding:8px 12px;background:rgba(255,255,255,0.1);border-radius:8px;}
+    
+    /* MENSAGENS */
+    #msg-box { padding:12px; border-radius:8px; margin-bottom:15px; display:none; font-weight:bold; text-align:center; }
+    .msg-error { background: rgba(255, 71, 87, 0.2); color: #ff6b81; border: 1px solid #ff4757; }
+    .msg-success { background: rgba(46, 213, 115, 0.2); color: #2ed573; border: 1px solid #2ed573; }
+
+    /* FORMULÁRIO */
+    
+    label { display:block; color:var(--muted); font-size:13px; margin-bottom:5px; margin-top:10px; }
+    input { width:100%; height: 44px; padding:0 12px; border-radius:8px; border:1px solid #333; background:#0b0c0d; color:#fff; }
+    
+    /* Color Input Customizado */
+    .color-wrapper { display:flex; align-items:center; gap:10px; }
+    input[type="color"] { width: 50px; padding: 2px; cursor: pointer; }
+
+    button{width:100%; height:44px; margin-top:20px; background:var(--accent);color:#000;font-weight:bold;cursor:pointer;border:none; border-radius:8px; transition:0.2s;}
+    button:hover { opacity: 0.9; }
+    button.cancel { background: transparent; border: 1px solid #555; color: #fff; margin-top: 10px; display:none; }
+
+    /* LISTA */
+    .cat-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 15px; }
+    .cat-card {
+      background: var(--card); padding: 15px; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.05); display: flex; flex-direction: column; align-items: center; text-align: center;
+      position: relative; transition: transform 0.2s;
+    }
+    .cat-card:hover { transform: translateY(-3px); border-color: rgba(255,255,255,0.2); }
+    
+    .cat-icon { 
+      width: 40px; height: 40px; border-radius: 50%; 
+      display: flex; align-items: center; justify-content: center; 
+      font-size: 20px; margin-bottom: 10px; 
+    }
+    .cat-name { font-weight: 600; font-size: 14px; margin-bottom: 10px; }
+    
+    .actions { display: flex; gap: 8px; width: 100%; }
+    .btn-icon { flex:1; padding: 6px; font-size: 12px; border-radius: 6px; cursor: pointer; border: none; }
+    .btn-edit { background: rgba(255,255,255,0.1); color: #fff; }
+    .btn-del { background: rgba(255, 71, 87, 0.15); color: var(--danger); }
+    .btn-edit:hover { background: rgba(255,255,255,0.2); }
+    .btn-del:hover { background: var(--danger); color: #fff; }
+
+
+
+    .box{background:var(--card);padding:20px;border-radius:12px;margin-bottom:25px; border:1px solid rgba(255,255,255,0.05);}
+
+    /* --- EMOJI PICKER --- */
+    /* --- WIDGET A RECEBER (Compacto e Centralizado) --- */
+  .receivables-widget {
+    /* Em telas grandes, ocupa metade e centraliza */
+    grid-column: 1 / -1; 
+    max-width: 600px; /* Limita a largura (metade de 1200px) */
+    margin: 0 auto;   /* Centraliza horizontalmente */
+    width: 100%;      /* Garante que ocupe o espaço disponível até o max-width */
+    
+    min-height: 280px; 
+    display: flex; 
+    flex-direction: column;
+
+    background:var(--card);padding:20px;border-radius:12px;margin-bottom:25px; border:1px solid rgba(255,255,255,0.05);
+  }
+
+  /* Ajuste responsivo para telas menores */
+  @media (max-width: 700px) {
+    .receivables-widget {
+      max-width: 100%; /* No mobile ocupa tudo */
+    }
+  }
+
+  .btn-add{
+    display: flex;
+    max-width: 400px;
+    max-height: 60px ;
+    margin: 0 auto;   /* Centraliza horizontalmente */
+    justify-content: center;
+
+    color: #fff;
+    background-color: transparent;
+    border: 2px solid var(--accent);
+
+  }
+    /* --- LAYOUT DE LINHA (Lado a Lado) --- */
+    .form-row {
+      display: flex;
+      gap: 40px; /* Espaço entre os campos */
+      width: 100%;
+      align-items: flex-start; /* Garante alinhamento no topo */
+    }
+
+    .form-col {
+      flex: 1; /* Faz cada coluna ocupar o mesmo espaço (50%) */
+      min-width: 0; /* Evita que o flex quebre em telas muito pequenas */
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* --- AJUSTES DO WRAPPER DE EMOJI --- */
+    .emoji-wrapper {
+      position: relative; /* Essencial para o picker flutuar */
+      width: 100%;
+    }
+
+    /* Ajuste para o input ocupar todo o espaço da coluna */
+    .emoji-wrapper input {
+      width: 100%;
+      text-align: center;
+      cursor: pointer;
+    }
+    
+    .emoji-picker {
+      display: none; /* Escondido por padrão */
+      position: absolute;
+      top: 100%; /* Logo abaixo do input */
+      left: 0;
+      width: 100%;
+      background: #1a1d21;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 10px;
+      z-index: 100;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+      
+      /* Grid de emojis */
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+    
+    .emoji-picker.open {
+      display: grid; /* Mostra quando tiver a classe open */
+    }
+
+    .emoji-btn {
+      background: rgba(255,255,255,0.05);
+      border: none;
+      border-radius: 6px;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 8px 0;
+      transition: 0.2s;
+      width: 100%;
+      height: auto;
+      margin: 0; /* Remove margem padrão de botão */
+    }
+    
+    .emoji-btn:hover {
+      background: var(--accent);
+      color: #000;
+      transform: scale(1.1);
+    }
+
+  </style>
+</head>
+<body>
+
+<div>
+  <header>
+    <h1>Categorias</h1>
+    <a href="dashboard.html" class="btn-back">← Voltar</a>
+  </header>
+
+  <div id="msg-box"></div>
+
+  <div class="receivables-widget">
+
+    <h3 id="form-title" style="margin-top:0">Nova Categoria</h3>
+    <input type="hidden" id="cat-id"> <label>Nome</label>
+
+
+
+    <input id="cat-name" placeholder="Ex: Mercado, Uber..." />
+    
+    <div class="form-row">
+      
+      <div class="form-col">
+        <label>Ícone</label> <div class="emoji-wrapper">
+          <input id="cat-icon" placeholder="🛒" readonly onclick="toggleEmojiPicker()" />
+          
+          <div id="emoji-list" class="emoji-picker"></div>
+        </div>
+      </div>
+
+      <div class="form-col">
+        <label>Cor</label>
+        <div class="color-wrapper">
+          <input id="cat-color" type="color" value="#00db9a" />
+          <span style="font-size:12px; color:#666">Toque para escolher</span>
+        </div>
+      </div>
+
+    </div>
+
+
+  
+    </div>
+
+    
+
+
+    <button class="btn-add" id="btn-save" onclick="saveCategory()"><p>Salvar Categoria</p></button>
+    <div style="flex:1">
+        
+      </div>
+    <button id="btn-cancel" class="cancel" onclick="resetForm()">Cancelar Edição</button>
+  </div>
+
+  <h3 style="color:var(--muted); margin-bottom:15px;">Suas Categorias</h3>
+  <div id="list" class="cat-list">
+    <div style="color:#666">Carregando...</div>
+  </div>
+</div>
+
+<script>
+  // 🔥 URL DA SUA API
+  const API_URL = "https://y-orpin-ten.vercel.app";
+  const token = localStorage.getItem('authToken');
+  
+  if(!token) window.location.href = 'login.html';
+
+  function notify(msg, type = 'success') {
+    const box = document.getElementById('msg-box');
+    box.textContent = msg;
+    box.className = type === 'success' ? 'msg-success' : 'msg-error';
+    box.style.display = 'block';
+    setTimeout(() => { box.style.display = 'none'; }, 3000);
+  }
+
+  async function api(url, method='GET', body=null) {
+    const opts = { 
+        method, 
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` } 
+    };
+    if(body) opts.body = JSON.stringify(body);
+    
+    try {
+        const res = await fetch(API_URL + url, opts);
+        if (!res.ok) throw new Error(await res.text());
+        return await res.json();
+    } catch (err) {
+        console.error(err);
+        notify("Erro: " + err.message, 'error');
+        return null;
+    }
+  }
+
+  // --- FUNÇÕES PRINCIPAIS ---
+
+  async function loadCategories() {
+    const list = document.getElementById('list');
+    const data = await api('/categories');
+    
+    if(!data) return;
+    if(data.length === 0) { list.innerHTML = 'Nenhuma categoria encontrada.'; return; }
+
+    list.innerHTML = '';
+    data.forEach(cat => {
+      const div = document.createElement('div');
+      div.className = 'cat-card';
+      
+      // Usa emoji ou uma pastinha padrão
+      const icon = cat.icon_url || cat.icon || '📁';
+      const color = cat.color || '#333';
+
+      div.innerHTML = `
+        <div class="cat-icon" style="background: ${color}20; color: ${color}; border: 1px solid ${color}">${icon}</div>
+        <div class="cat-name">${cat.name}</div>
+        <div class="actions">
+          <button class="btn-icon btn-edit" onclick="editCategory('${cat.id}', '${cat.name}', '${icon}', '${color}')">Editar</button>
+          <button class="btn-icon btn-del" onclick="deleteCategory('${cat.id}')">Excluir</button>
+        </div>
+      `;
+      list.appendChild(div);
+    });
+  }
+
+  async function saveCategory() {
+    const id = document.getElementById('cat-id').value;
+    const name = document.getElementById('cat-name').value;
+    const icon = document.getElementById('cat-icon').value || '📁';
+    const color = document.getElementById('cat-color').value;
+    const btn = document.getElementById('btn-save');
+
+    if(!name) return notify('Digite o nome da categoria', 'error');
+
+    btn.disabled = true;
+    btn.textContent = "Salvando...";
+
+    let res;
+    if(id) {
+      // EDITAR (PUT)
+      res = await api(`/categories/${id}`, 'PUT', { name, icon, color });
+    } else {
+      // CRIAR (POST)
+      res = await api('/categories', 'POST', { name, icon, color });
+    }
+
+    if(res) {
+      notify(id ? 'Categoria atualizada!' : 'Categoria criada!');
+      resetForm();
+      loadCategories();
+    }
+    
+    btn.disabled = false;
+    btn.textContent = id ? "Atualizar Categoria" : "Salvar Categoria";
+  }
+
+  function editCategory(id, name, icon, color) {
+    document.getElementById('cat-id').value = id;
+    document.getElementById('cat-name').value = name;
+    document.getElementById('cat-icon').value = icon;
+    document.getElementById('cat-color').value = color;
+    
+    document.getElementById('form-title').textContent = "Editar Categoria";
+    document.getElementById('btn-save').textContent = "Atualizar Categoria";
+    document.getElementById('btn-cancel').style.display = "block";
+    
+    // Scroll para o topo
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  async function deleteCategory(id) {
+    if(!confirm('Tem certeza? Isso pode afetar transações antigas.')) return;
+    const res = await api(`/categories/${id}`, 'DELETE');
+    if(res) {
+      notify('Categoria excluída.');
+      loadCategories();
+    }
+  }
+
+  function resetForm() {
+    document.getElementById('cat-id').value = '';
+    document.getElementById('cat-name').value = '';
+    document.getElementById('cat-icon').value = '';
+    document.getElementById('cat-color').value = '#00db9a';
+    
+    document.getElementById('form-title').textContent = "Nova Categoria";
+    document.getElementById('btn-save').textContent = "Salvar Categoria";
+    document.getElementById('btn-cancel').style.display = "none";
+  }
+
+  // --- EMOJI PICKER LOGIC ---
+  
+  // Lista curada para app financeiro (pode adicionar mais)
+  const FINANCE_EMOJIS = [
+    '🛒', '🍔', '🍕', '🍻', '💊', '🏥', '🏋️', '⚽',
+    '🚗', '⛽', '🚌', '✈️', '🏠', '💡', '💧', '📱',
+    '🎮', '👗', '💇', '🎁', '📚', '👶', '🐾', '🔧',
+    '💸', '💰', '💳', '🏦', '🧾', '🛡️', '🚕', '🏖️'
+  ];
+
+  function initEmojiPicker() {
+    const list = document.getElementById('emoji-list');
+    const input = document.getElementById('cat-icon');
+    
+    // Gera os botões
+    FINANCE_EMOJIS.forEach(emoji => {
+      const btn = document.createElement('button');
+      btn.className = 'emoji-btn';
+      btn.textContent = emoji;
+      btn.onclick = (e) => {
+        e.preventDefault(); // Não submeter form
+        input.value = emoji;
+        toggleEmojiPicker(); // Fecha
+      };
+      list.appendChild(btn);
+    });
+
+    // Fecha se clicar fora
+    document.addEventListener('click', (e) => {
+      const wrapper = document.querySelector('.emoji-wrapper');
+      if (!wrapper.contains(e.target)) {
+        list.classList.remove('open');
+      }
+    });
+  }
+
+  function toggleEmojiPicker() {
+    const list = document.getElementById('emoji-list');
+    list.classList.toggle('open');
+  }
+
+  // Chama a função para criar os botões
+  initEmojiPicker();
+  // INICIAR
+  loadCategories();
+
+</script>
+
+</body>
+</html>

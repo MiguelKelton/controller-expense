@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cadastro — Meu Financeiro</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <div class="card" style="max-width:980px;">
+    <div class="split">
+      <div class="split-left" aria-hidden="true"></div>
+
+      <div class="split-right">
+        <div id="message-box" class="message hidden" aria-live="polite"></div>
+        
+        <h2 class="title">Crie sua conta</h2>
+        <p class="subtitle muted">Preencha seus dados para começar</p>
+
+        <form id="cadastro-form" class="form" action="#" method="post" onsubmit="return false;">
+          
+          <div class="field">
+            <label for="cadastro-nome">Nome Completo</label>
+            <input id="cadastro-nome" name="nome" type="text" class="input" placeholder="Seu nome" required>
+          </div>
+
+          <div class="field">
+            <label for="cadastro-email">Email</label>
+            <input id="cadastro-email" name="email" type="email" class="input" placeholder="seu@exemplo.com" required>
+          </div>
+
+          <div class="field">
+            <label for="cadastro-password">Senha</label>
+            <div class="password-wrap">
+              <input id="cadastro-password" name="password" type="password" class="input" placeholder="Crie uma senha forte" required>
+              <button type="button" class="btn-icon" id="toggle-cadastro-pwd" aria-label="Mostrar senha">👁️</button>
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary full" id="btn-cadastro">Cadastrar</button>
+        </form>
+
+        <p class="muted" style="margin-top:8px">
+          Já tem uma conta?
+          <a class="link" href="login.html">Faça Login</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function () {
+
+  // ✅ URL DA SUA API NA VERCEL (A QUE FUNCIONOU)
+  const VERCEL_API = "https://y-orpin-ten.vercel.app";
+  const API_BASE = VERCEL_API;
+
+  console.log("➡ API Configurada:", API_BASE);
+
+  function api(path) {
+    if (!path.startsWith("/")) path = "/" + path;
+    return API_BASE + path;
+  }
+
+  // Elementos
+  const form = document.getElementById("cadastro-form");
+  const inputName = document.getElementById("cadastro-nome");
+  const inputEmail = document.getElementById("cadastro-email");
+  const inputPassword = document.getElementById("cadastro-password");
+  const btnSubmit = document.getElementById("btn-cadastro");
+  const msg = document.getElementById("message-box");
+  const toggleBtn = document.getElementById("toggle-cadastro-pwd");
+
+  // Mostrar/Ocultar Senha
+  toggleBtn.addEventListener("click", () => {
+      const type = inputPassword.getAttribute("type") === "password" ? "text" : "password";
+      inputPassword.setAttribute("type", type);
+  });
+
+  function showMessage(txt, type = 'error') {
+    msg.textContent = txt;
+    msg.style.display = "block";
+    msg.className = `message ${type}`; // 'error' ou 'success'
+  }
+
+  function clearMessage() {
+    msg.textContent = "";
+    msg.style.display = "none";
+  }
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    clearMessage();
+
+    const nome = inputName.value.trim();
+    const email = inputEmail.value.trim();
+    const password = inputPassword.value;
+
+    // Validações básicas
+    if (!nome) return showMessage("Informe seu nome.");
+    if (!email) return showMessage("Informe seu email.");
+    if (!password) return showMessage("Crie uma senha.");
+    if (password.length < 6) return showMessage("A senha deve ter pelo menos 6 caracteres.");
+
+    btnSubmit.textContent = "Criando conta...";
+    btnSubmit.disabled = true;
+
+    console.log("➡ Enviando dados para:", api("/cadastro"));
+
+    try {
+      const res = await fetch(api("/cadastro"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nome, email, password })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+          throw new Error(data.error || "Erro ao criar conta.");
+      }
+
+      // SUCESSO!
+      showMessage(data.message || "Conta criada!", "success");
+
+      // LÓGICA DE AUTO-LOGIN
+      // Se a API retornou um token, salvamos e redirecionamos direto
+      if (data.token) {
+          localStorage.setItem("authToken", data.token);
+          if(data.user) {
+              localStorage.setItem("userData", JSON.stringify(data.user));
+          }
+          
+          setTimeout(() => {
+              window.location.href = "dashboard.html";
+          }, 1500);
+      } else {
+          // Se não veio token (ex: precisa confirmar email), manda pro login
+          setTimeout(() => {
+              window.location.href = "login.html";
+          }, 3000);
+      }
+
+    } catch (err) {
+      console.error("❌ Erro cadastro:", err);
+      showMessage(err.message, "error");
+    } finally {
+      btnSubmit.textContent = "Cadastrar";
+      btnSubmit.disabled = false;
+    }
+  });
+
+})();
+</script>
+
+</body>
+</html>

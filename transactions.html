@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Transações — Adicionar</title>
+  <style>
+    :root {
+      --bg: #0f1113;
+      --card: #1a1d21;
+      --accent: #12b886;
+      --muted: #9aa1a6;
+      --white: #fff;
+      --gap: 14px;
+      --radius: 12px;
+      --input-h: 44px;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;background:var(--bg);color:var(--white);font-family:Inter,system-ui,Arial,sans-serif;}
+    a{color:var(--accent);text-decoration:none;}
+    .wrap{
+      max-width:1100px;
+      margin:0 auto;
+      padding:22px;
+    }
+    
+    /* Header e Navegação */
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; }
+    h1{ font-size:22px; margin:0; }
+    .btn-back { background:rgba(255,255,255,0.1); color:#fff; padding:8px 16px; border-radius:8px; font-size:14px; }
+    .btn-back:hover { background:rgba(255,255,255,0.2); }
+
+    /* Layout Grid */
+    .grid{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:20px;
+    }
+    @media(min-width:900px){
+      .grid{ grid-template-columns:1fr 400px; align-items:start; }
+    }
+
+    /* Cards */
+    .card{
+      background:var(--card);
+      padding:20px;
+      border-radius:var(--radius);
+      box-shadow:0 4px 20px rgba(0,0,0,0.4);
+      border: 1px solid rgba(255,255,255,0.05);
+    }
+
+    /* Inputs e Labels */
+    label{display:block;font-size:13px;margin:12px 0 6px;color:var(--muted); font-weight:500;}
+    input, select {
+      width:100%;
+      padding:0 12px;
+      height: var(--input-h);
+      border-radius:8px;
+      border:1px solid rgba(255,255,255,0.1);
+      background:#0b0c0d;
+      color:var(--white);
+      font-size:14px;
+      outline:none;
+    }
+    input:focus, select:focus { border-color:var(--accent); }
+    
+    .row{display:flex;gap:12px}
+    .row > *{flex:1; min-width:0}
+
+    /* Botões */
+    .actions { display:flex; gap:10px; margin-top:20px; }
+    button{
+      flex:1;
+      background:var(--accent);
+      color:#000;
+      border:none;
+      padding:0 14px;
+      border-radius:8px;
+      font-weight:600;
+      cursor:pointer;
+      height:44px;
+      font-size:14px;
+      transition:opacity 0.2s;
+    }
+    button:hover { opacity:0.9; }
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.1);color:var(--white)}
+    .btn-ghost:hover { background:rgba(255,255,255,0.05); }
+
+    /* Listas e Itens */
+    .list{margin-top:15px;max-height:300px;overflow-y:auto;}
+    .tx{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid rgba(255,255,255,0.05);}
+    .tx:last-child { border-bottom:none; }
+    .tx .title{font-weight:600; font-size:14px;}
+    .tx .meta{font-size:12px;color:var(--muted);margin-top:4px}
+    .tx .amount{font-weight:700; font-size:14px;}
+    .income { color: #00b894; }
+    .expense { color: #ff7675; }
+
+    /* Feedback Visual */
+    .message { padding:10px; border-radius:8px; margin-bottom:15px; font-size:14px; display:none; }
+    .success{background:rgba(18,184,134,0.15);color:#55efc4;}
+    .error{background:rgba(255,100,100,0.15);color:#ffb3b3;}
+
+    /* Ícones e Cabeçalhos */
+    .header-icon { font-size:24px; display:flex; align-items:center; justify-content:center; width:40px; height:40px; background:rgba(255,255,255,0.05); border-radius:8px; margin-right:12px; }
+    .flex-center { display:flex; align-items:center; }
+
+    /* Parcelas Preview */
+    .created-parcels { margin-top:15px; padding:10px; border-radius:8px; background:rgba(0,0,0,0.2); max-height:150px; overflow-y:auto; font-size:13px;}
+    .parcel-item { display:flex; justify-content:space-between; padding:4px 0; border-bottom:1px solid rgba(255,255,255,0.05); }
+
+    /* Debug */
+    pre#debug{font-family:monospace; font-size:11px; color:#555; white-space:pre-wrap; display:none;} 
+  </style>
+</head>
+<body>
+
+  <div class="wrap">
+    <header>
+      <h1>Nova Movimentação</h1>
+      <a href="dashboard.html" class="btn-back">← Voltar</a>
+    </header>
+
+    <div class="grid">
+      
+      <div class="card">
+        <div class="flex-center" style="margin-bottom:15px">
+          <div class="header-icon">💸</div>
+          <div>
+            <div style="font-weight:700">Entrada ou Saída</div>
+            <div style="font-size:12px; color:var(--muted)">Dinheiro, Pix ou Débito</div>
+          </div>
+        </div>
+
+        <div id="tx-msg" class="message"></div>
+
+        <label>Tipo</label>
+        <select id="tx-type">
+          <option value="expense">📉 Despesa (Saída)</option>
+          <option value="income">📈 Receita (Entrada)</option>
+        </select>
+
+        <label>Descrição</label>
+        <input id="tx-desc" placeholder="Ex: Salário, Almoço..." />
+
+        <div class="row">
+          <div>
+            <label>Valor (R$)</label>
+            <input id="tx-amount" type="number" step="0.01" placeholder="0.00"/>
+          </div>
+          <div>
+            <label>Data</label>
+            <input id="tx-date" type="date"/>
+          </div>
+        </div>
+
+        <label>Categoria</label>
+        <select id="tx-category"><option>Carregando...</option></select>
+
+        <div class="actions">
+          <button id="btn-add-tx">Salvar Transação</button>
+        </div>
+
+        <div style="margin-top:20px">
+          <div style="font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:700;">Últimos Lançamentos</div>
+          <div id="tx-list" class="list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex-center" style="margin-bottom:15px">
+          <div class="header-icon">💳</div>
+          <div>
+            <div style="font-weight:700">Compra no Cartão</div>
+            <div style="font-size:12px; color:var(--muted)">Crédito (À vista ou Parcelado)</div>
+          </div>
+        </div>
+
+        <div id="card-msg" class="message"></div>
+
+        <label>Cartão Utilizado</label>
+        <select id="card-select"><option>Carregando...</option></select>
+
+        <label>O que comprou?</label>
+        <input id="card-desc" placeholder="Ex: Celular, Uber..." />
+
+        <div class="row">
+          <div>
+            <label>Valor Total (R$)</label>
+            <input id="card-amount" type="number" step="0.01" placeholder="0.00"/>
+          </div>
+          <div>
+             <label>Data da Compra</label>
+             <input id="card-date" type="date" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Fatura de:</label>
+            <input id="card-invoice-month" type="month" />
+          </div>
+          <div>
+            <label>Parcelas</label>
+            <input id="card-installments" type="number" min="1" max="36" value="1" />
+          </div>
+        </div>
+
+        <label>Categoria</label>
+        <select id="card-category"><option>Carregando...</option></select>
+
+        <div class="actions">
+          <button id="btn-add-card">Lançar no Cartão</button>
+        </div>
+
+        <div id="created-parcels-wrapper" style="display:none;">
+          <div class="created-parcels" id="created-parcels"></div>
+        </div>
+
+      </div>
+    </div>
+    
+    <pre id="debug"></pre>
+  </div>
+
+<script>
+(function() {
+    // 🔥 CONFIGURAÇÃO DA API
+    const API_URL = 'https://y-orpin-ten.vercel.app';
+    
+    // Auth Check
+    const token = localStorage.getItem('authToken');
+    if (!token) {
+        window.location.href = 'login.html';
+        return;
+    }
+
+    // Elementos UI
+    const $ = id => document.getElementById(id);
+
+    // Helpers
+    async function api(endpoint, method = 'GET', body = null) {
+        const headers = { 
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        };
+        const opts = { method, headers };
+        if (body) opts.body = JSON.stringify(body);
+
+        try {
+            const res = await fetch(API_URL + endpoint, opts);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Erro na requisição');
+            return data;
+        } catch (err) {
+            console.error(err);
+            throw err;
+        }
+    }
+
+    function showMsg(boxId, text, isError = false) {
+        const box = $(boxId);
+        box.textContent = text;
+        box.className = `message ${isError ? 'error' : 'success'}`;
+        box.style.display = 'block';
+        setTimeout(() => box.style.display = 'none', 4000);
+    }
+
+    // --- CARREGAMENTOS ---
+
+    let categoriesMap = {};
+
+    async function loadResources() {
+        // Datas Padrão
+        const today = new Date().toISOString().split('T')[0];
+        $('tx-date').value = today;
+        $('card-date').value = today;
+        
+        // Mês atual para fatura
+        const now = new Date();
+        const currentMonth = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+        $('card-invoice-month').value = currentMonth;
+
+        try {
+            // 1. Categorias
+            const cats = await api('/categories');
+            const catOpts = cats.length ? 
+                cats.map(c => `<option value="${c.id}">${c.name}</option>`).join('') :
+                '<option value="">Nenhuma categoria</option>';
+            
+            $('tx-category').innerHTML = '<option value="">Selecione...</option>' + catOpts;
+            $('card-category').innerHTML = '<option value="">Selecione...</option>' + catOpts;
+
+            // Mapear para uso rápido
+            cats.forEach(c => categoriesMap[c.id] = c.name);
+
+            // 2. Cartões
+            const cards = await api('/cards');
+            const cardOpts = cards.length ? 
+                cards.map(c => `<option value="${c.id}">${c.name}</option>`).join('') :
+                '<option value="">Nenhum cartão cadastrado</option>';
+            $('card-select').innerHTML = cardOpts;
+
+            // 3. Listar últimas
+            loadRecentTx();
+
+        } catch (err) {
+            alert('Erro ao carregar dados: ' + err.message);
+        }
+    }
+
+    async function loadRecentTx() {
+        try {
+            const txs = await api('/transactions'); // Pega as gerais
+            const list = $('tx-list');
+            list.innerHTML = '';
+            
+            if(!txs || !txs.length) {
+                list.innerHTML = '<div style="padding:10px; color:#666">Nenhuma transação recente.</div>';
+                return;
+            }
+
+            txs.slice(0, 5).forEach(t => {
+                const isExpense = t.type === 'expense';
+                const div = document.createElement('div');
+                div.className = 'tx';
+                div.innerHTML = `
+                    <div>
+                        <div class="title">${t.description || 'Sem descrição'}</div>
+                        <div class="meta">${new Date(t.date).toLocaleDateString()} • ${t.category || '-'}</div>
+                    </div>
+                    <div class="amount ${isExpense ? 'expense' : 'income'}">
+                        ${isExpense ? '-' : '+'} R$ ${Number(t.amount).toFixed(2)}
+                    </div>
+                `;
+                list.appendChild(div);
+            });
+
+        } catch (e) { console.error(e); }
+    }
+
+    // --- AÇÕES ---
+
+    // 1. SALVAR TRANSAÇÃO (DINHEIRO)
+    $('btn-add-tx').onclick = async () => {
+        const btn = $('btn-add-tx');
+        try {
+            btn.disabled = true;
+            btn.textContent = "Salvando...";
+
+            const amount = $('tx-amount').value;
+            const type = $('tx-type').value;
+            const catId = $('tx-category').value;
+            
+            if(!amount) throw new Error("Informe o valor.");
+
+            // Pegar nome da categoria se for ID
+            const catName = categoriesMap[catId] || null;
+
+            await api('/transaction', 'POST', {
+                amount: amount,
+                type: type,
+                description: $('tx-desc').value,
+                category: catName,     // Envia Nome
+                category_id: catId,    // Envia ID também
+                date: $('tx-date').value
+            });
+
+            showMsg('tx-msg', 'Salvo com sucesso!');
+            
+            // Limpar
+            $('tx-amount').value = '';
+            $('tx-desc').value = '';
+            loadRecentTx();
+
+        } catch (err) {
+            showMsg('tx-msg', err.message, true);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Salvar Transação";
+        }
+    };
+
+    // 2. SALVAR CARTÃO
+    $('btn-add-card').onclick = async () => {
+        const btn = $('btn-add-card');
+        try {
+            btn.disabled = true;
+            btn.textContent = "Lançando...";
+
+            const cardId = $('card-select').value;
+            const amount = $('card-amount').value;
+            const invMonth = $('card-invoice-month').value;
+            const catId = $('card-category').value;
+            const catName = categoriesMap[catId] || null;
+
+            if(!cardId) throw new Error("Selecione um cartão.");
+            if(!amount) throw new Error("Informe o valor.");
+            if(!invMonth) throw new Error("Informe o mês da fatura.");
+
+            const res = await api('/card-transaction', 'POST', {
+                card_id: cardId,
+                description: $('card-desc').value,
+                amount: amount,
+                transaction_date: $('card-date').value,
+                invoice_month: invMonth, // O backend vai normalizar para YYYY-MM-01
+                installment_total: $('card-installments').value,
+                category: catName,
+                category_id: catId
+            });
+
+            showMsg('card-msg', `Sucesso! ${res.message}`);
+
+            // Mostrar parcelas geradas
+            if(res.transactions && res.transactions.length > 0) {
+                const box = $('created-parcels');
+                $('created-parcels-wrapper').style.display = 'block';
+                box.innerHTML = '';
+                res.transactions.forEach(p => {
+                    box.innerHTML += `
+                        <div class="parcel-item">
+                            <span>${p.installment_current}/${p.installment_total} (${p.invoice_month})</span>
+                            <strong>R$ ${Number(p.amount).toFixed(2)}</strong>
+                        </div>
+                    `;
+                });
+            }
+
+            // Limpar
+            $('card-amount').value = '';
+            $('card-desc').value = '';
+
+        } catch (err) {
+            showMsg('card-msg', err.message, true);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Lançar no Cartão";
+        }
+    };
+
+    // Inicializar
+    loadResources();
+
+})();
+</script>
+
+</body>
+</html>
